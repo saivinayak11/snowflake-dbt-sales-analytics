@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      One row per customer_id (order-scoped). Carries customer_unique_id
+      alongside it so analysts can de-duplicate to real people when needed.
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_products
+    description: >
+      One row per product, with English category names. Uses COALESCE
+      fallback logic: English translation -> Portuguese name -> 'uncategorized',
+      since ~2 categories had no translation and 610 products had no category at all.
+    columns:
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_orders
+    description: >
+      One row per order. Central fact table with delivery performance metrics
+      (delivery_days, delivery_delay_days, delivery_status) derived from
+      order and delivery timestamps.
+    columns:
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: delivery_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['on_time', 'late', 'not_delivered']
+
+  - name: fct_reviews
+    description: >
+      One row per review, joined to order-level delivery context. Used to
+      analyze the relationship between delivery performance and customer satisfaction.
+    columns:
+      - name: review_id
+        tests:
+          - not_null
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id

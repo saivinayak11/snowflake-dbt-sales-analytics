@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: One row per order, core order lifecycle timestamps.
+    columns:
+      - name: order_id
+        description: Primary key of the orders table.
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_customers
+    description: One row per customer transaction (customer_id is order-scoped, not person-scoped).
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_order_items
+    description: One row per line item within an order.
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+
+  - name: stg_products
+    description: One row per product, with typo-corrected column names.
+    columns:
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_sellers
+    columns:
+      - name: seller_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_order_payments
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+
+  - name: stg_order_reviews
+    description: >
+      One row per review per order. Note: review_id is not independently unique —
+      Olist sometimes sends one review survey covering multiple orders from the
+      same checkout session, so the true grain is (review_id, order_id).
+    columns:
+      - name: review_id
+        tests:
+          - not_null
+      - name: order_id
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - review_id
+              - order_id
+
+  - name: stg_geolocation
+    description: Zip-code-level lat/lng samples; contains duplicate zip prefixes.
+
+  - name: stg_product_category
+    description: Portuguese-to-English category name translation lookup.
